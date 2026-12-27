@@ -81,7 +81,7 @@ async function enter(password) {
   gate.hidden = false;
   document.querySelector(".wrong").textContent = {
     401: "That password does not open this page.",
-    429: "Too many tries. Wait one minute, then try again.",
+    429: "Too many tries. Wait ten minutes, then try again.",
   }[reply.status] || "The page could not load. Check your connection, then try again.";
 }
 gate.addEventListener("submit", (event) => {
