@@ -15,7 +15,7 @@ let watched = 0; // where the full episode was closed
 const name = /^[a-z-]+$/i.test(person) && person[0].toUpperCase() + person.slice(1).toLowerCase();
 const hello = ep.published ? ""
   : !name ? "Private preview, not published yet"
-  : ep.guest.split(" ").includes(name) ? `Hi ${name}. This is your episode.`
+  : ep.guest.split(" ").includes(name) ? `Hi ${name}. This is your episode. It is still private.`
   : `Hi ${name}. Arbab shared this with you privately.`;
 
 /* One guest: cover, then each part they have, then the invitation. Every part ends with a button to the next. */
@@ -77,7 +77,6 @@ function show() {
         <p class="label">${ep.label}</p>
         <p class="intro">${ep.intro}</p>
         <button class="watch full" type="button">Watch the full podcast <small>${ep.film.length}</small></button>
-        ${ep.published ? "" : `<p class="keep">Private conversation. Please do not share it.</p>`}
       </div>
       ${cue(...after(0))}
     </section>
