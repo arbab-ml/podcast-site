@@ -35,7 +35,15 @@ if (!/^\/\d\d(\/|$)/.test(location.pathname)) location.replace("https://arbabars
     </ul>
   </section>
 </main>
-<p class="locked" hidden>This page opens with a private link. If yours does not work, email <a href="mailto:podcast@arbabarshad.com">podcast@arbabarshad.com</a>.</p>
+<form class="locked" id="gate" hidden>
+  <h2>This is a private conversation.</h2>
+  <p>Please do not share this page or its password.</p>
+  <label for="password">Password</label>
+  <p class="enter"><input id="password" inputmode="numeric" autocomplete="off" required>
+  <button type="submit">Open</button></p>
+  <p class="wrong" role="alert"></p>
+</form>
+<p class="locked" id="nolink" hidden>This page opens with a private link. If yours does not work, email <a href="mailto:podcast@arbabarshad.com">podcast@arbabarshad.com</a>.</p>
 <footer>A personal project. Views are my own.</footer>
 
 <dialog id="viewer" aria-label="Full podcast">
@@ -46,18 +54,45 @@ if (!/^\/\d\d(\/|$)/.test(location.pathname)) location.replace("https://arbabars
 <audio id="music" src="/music.mp3" loop preload="none"></audio>
 <script>
 // The address is /<episode>/<first name>, for example /01/name. Nothing about a guest is in this folder: the private
-// store gives it out only for a name that is set up there. On the Mac (localhost) it comes from the folder itself.
+// store gives it out only for the right password. On the Mac (localhost) it comes from the folder itself.
 const STORE = "https://with-arbab-store.witharbab.workers.dev/";
 const local = location.hostname === "localhost";
 const [, episode = "01", person = ""] = location.pathname.match(/^\/(\d\d)(?:\/([^/]*))?/) || [];
 let base = "/"; // the store's reply sets this to the place of the pictures and videos
+const gate = document.querySelector("#gate");
 const load = (src) => new Promise((done, fail) => {
   document.head.append(Object.assign(document.createElement("script"), { src, onload: done, onerror: fail }));
 });
-load(local ? `/${episode}.js` : `${STORE}open/${episode}/${person}`).then(() => load("/page.js")).then(
-  () => document.body.classList.add("open"),
-  () => { document.querySelector(".locked").hidden = false; },
-);
+async function start(src) {
+  await load(src);
+  await load("/page.js");
+  document.body.classList.add("open");
+}
+// This device remembers the password after the first time. Some private windows do not allow that.
+const memory = {
+  get() { try { return localStorage.getItem(location.pathname); } catch { return null; } },
+  set(password) { try { localStorage.setItem(location.pathname, password); } catch {} },
+};
+async function enter(password) {
+  const reply = await fetch(`${STORE}open/${episode}/${person}`, { method: "POST", body: password }).catch(() => ({ status: 0 }));
+  if (reply.ok) {
+    memory.set(password);
+    return start(URL.createObjectURL(new Blob([await reply.text()], { type: "text/javascript" })));
+  }
+  gate.hidden = false;
+  document.querySelector(".wrong").textContent = {
+    401: "That password does not open this page.",
+    429: "Too many tries. Wait one minute, then try again.",
+  }[reply.status] || "The page could not load. Check your connection, then try again.";
+}
+gate.addEventListener("submit", (event) => {
+  event.preventDefault();
+  enter(document.querySelector("#password").value);
+});
+if (local) start(`/${episode}.js`);
+else if (!person) document.querySelector("#nolink").hidden = false;
+else if (memory.get()) enter(memory.get());
+else gate.hidden = false;
 </script>
 </body>
 </html>
